@@ -1,0 +1,8 @@
+[{
+  "relation": ["delegate_permission/common.handle_all_urls"],
+  "target": {
+    "namespace": "android_app",
+    "package_name": "io.github.kaansenol_web.twa",
+    "sha256_cert_fingerprints": ["F0:F4:04:DF:F0:F6:B6:80:3F:FF:80:FD:3E:D2:8A:F2:56:47:CD:AA:CF:4F:0B:3D:86:EE:7B:78:B3:A7:11:D4"]
+  }
+}]
