@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="theme-color" content="#1e3a8a">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <title>SmartDepo Bildirim & Uygulama Merkezi</title>
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" href="https://img.icons8.com/fluency/96/fork-lift.png">
+  <script src="https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.page.js" defer></script>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      font-family: system-ui, -apple-system, sans-serif;
+      background: linear-gradient(135deg, #0f172a 0%, #1e3a8a 100%);
+      color: #f8fafc;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 100vh;
+      margin: 0;
+      padding: 20px;
+      text-align: center;
+    }
+    .app-card {
+      background: rgba(15, 23, 42, 0.88);
+      border: 1px solid rgba(255,255,255,0.12);
+      border-radius: 24px;
+      padding: 30px 22px;
+      max-width: 400px;
+      width: 100%;
+      box-shadow: 0 24px 48px rgba(0,0,0,0.45);
+    }
+    .logo {
+      width: 68px;
+      height: 68px;
+      margin: 0 auto 14px;
+      border-radius: 18px;
+      background: rgba(56, 189, 248, 0.15);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .logo img { width: 44px; height: 44px; }
+    h1 { margin: 0 0 8px; font-size: 21px; font-weight: 800; }
+    p { color: #94a3b8; font-size: 13.5px; line-height: 1.5; margin-bottom: 22px; }
+    .btn {
+      display: block;
+      width: 100%;
+      padding: 14px 18px;
+      border-radius: 14px;
+      font-size: 15px;
+      font-weight: 700;
+      border: none;
+      cursor: pointer;
+      margin-bottom: 10px;
+    }
+    .btn-primary { background: #2563eb; color: #ffffff; }
+    .btn-secondary { background: rgba(255,255,255,0.1); color: #e2e8f0; font-size: 13.5px; }
+    .status { margin-top: 14px; font-size: 13px; font-weight: 600; color: #38bdf8; line-height: 1.45; }
+  </style>
+</head>
+<body>
+  <div class="app-card">
+    <div class="logo">
+      <img src="https://img.icons8.com/fluency/96/fork-lift.png" alt="SmartDepo">
+    </div>
+    <h1>SmartDepo Kurumsal Portal</h1>
+    <p>Şirket İçi Lojistik & Anlık Bildirim Servisi</p>
+
+    <button class="btn btn-primary" id="izinBtn" onclick="izinVerVePortalaDon()">🔔 Bildirimleri Aç ve Portala Bağla</button>
+    <button class="btn btn-secondary" onclick="portalaGit('')">🚀 Doğrudan Portala Gir</button>
+
+    <div id="durum" class="status"></div>
+  </div>
+
+  <script>
+    const ONESIGNAL_APP_ID = "04c6820f-f7ec-4519-bc39-ca94ddc4056d";
+    const KURUM_PORTAL_URL = "BURAYA_KURUM_ICI_EXEC_URL";
+
+    const urlParams = new URLSearchParams(window.location.search);
+    const userParam = urlParams.get('user') || "";
+
+    function portalaGit(pushId) {
+      let hedef = KURUM_PORTAL_URL;
+      const params = [];
+      if (userParam) params.push("user=" + encodeURIComponent(userParam));
+      if (pushId) params.push("pushId=" + encodeURIComponent(pushId));
+      if (params.length > 0) hedef += "?" + params.join("&");
+      window.location.href = hedef;
+    }
+
+    window.OneSignalDeferred = window.OneSignalDeferred || [];
+    OneSignalDeferred.push(async function(OneSignal) {
+      try {
+        await OneSignal.init({ appId: ONESIGNAL_APP_ID });
+        if (OneSignal.User.PushSubscription.id && userParam) {
+          document.getElementById('durum').innerText = "✅ Cihaz kimliği hazır, kurumsal portala aktarılıyor...";
+          setTimeout(() => portalaGit(OneSignal.User.PushSubscription.id), 800);
+        }
+      } catch (err) {
+        document.getElementById('durum').innerText = "⚠️ Bildirim servisi başlatılamadı: " + (err.message || err);
+      }
+    });
+
+    async function izinVerVePortalaDon() {
+      const btn = document.getElementById('izinBtn');
+      const durum = document.getElementById('durum');
+      btn.disabled = true;
+      durum.innerText = "Bildirim izni bekleniyor...";
+
+      if ("Notification" in window && Notification.permission !== "granted") {
+        const perm = await Notification.requestPermission();
+        if (perm !== "granted") {
+          btn.disabled = false;
+          durum.innerText = "⚠️ İzin verilmedi. Tarayıcı ayarlarından bildirim iznini açın.";
+          return;
+        }
+      }
+
+      OneSignalDeferred.push(async function(OneSignal) {
+        try { await OneSignal.User.PushSubscription.optIn(); } catch (e) {}
+
+        let deneme = 0;
+        const kontrol = setInterval(() => {
+          deneme++;
+          const subId = OneSignal.User.PushSubscription.id;
+          if (subId) {
+            clearInterval(kontrol);
+            durum.innerText = "✅ Cihaz bağlandı! Şirket hesabınıza kaydediliyor...";
+            setTimeout(() => portalaGit(subId), 600);
+          } else if (deneme >= 14) {
+            clearInterval(kontrol);
+            btn.disabled = false;
+            durum.innerText = "⚠️ Cihaz ID oluşturulamadı, sayfayı yenileyip tekrar deneyin.";
+          }
+        }, 500);
+      });
+    }
+  </script>
+</body>
+</html>
