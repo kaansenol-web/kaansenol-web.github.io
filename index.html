@@ -5,9 +5,11 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <meta name="theme-color" content="#1e3a8a">
   <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <title>SmartDepo Bildirim & Uygulama Merkezi</title>
   <link rel="manifest" href="manifest.json">
   <link rel="icon" href="https://img.icons8.com/fluency/96/fork-lift.png">
+  <link rel="apple-touch-icon" href="https://img.icons8.com/fluency/192/fork-lift.png">
   <script src="https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.page.js" defer></script>
   <style>
     * { box-sizing: border-box; }
@@ -24,8 +26,8 @@
       text-align: center;
     }
     .app-card {
-      background: rgba(15, 23, 42, 0.88);
-      border: 1px solid rgba(255,255,255,0.12);
+      background: rgba(15, 23, 42, 0.9);
+      border: 1px solid rgba(255,255,255,0.14);
       border-radius: 24px;
       padding: 30px 22px;
       max-width: 400px;
@@ -67,9 +69,9 @@
       <img src="https://img.icons8.com/fluency/96/fork-lift.png" alt="SmartDepo">
     </div>
     <h1>SmartDepo Kurumsal Portal</h1>
-    <p>Şirket İçi Lojistik & Anlık Bildirim Servisi</p>
+    <p>Uygulama kapalıyken bile cihazınıza anlık bildirim gelmesi için aşağıdaki butona dokunun.</p>
 
-    <button class="btn btn-primary" id="izinBtn" onclick="izinVerVePortalaDon()">🔔 Bildirimleri Aç ve Portala Bağla</button>
+    <button class="btn btn-primary" id="izinBtn" onclick="izinVerVePortalaDon()">🔔 Cihaz Bildirimlerini Aç</button>
     <button class="btn btn-secondary" onclick="portalaGit('')">🚀 Doğrudan Portala Gir</button>
 
     <div id="durum" class="status"></div>
@@ -94,10 +96,16 @@
     window.OneSignalDeferred = window.OneSignalDeferred || [];
     OneSignalDeferred.push(async function(OneSignal) {
       try {
-        await OneSignal.init({ appId: ONESIGNAL_APP_ID });
-        if (OneSignal.User.PushSubscription.id && userParam) {
-          document.getElementById('durum').innerText = "✅ Cihaz kimliği hazır, kurumsal portala aktarılıyor...";
-          setTimeout(() => portalaGit(OneSignal.User.PushSubscription.id), 800);
+        await OneSignal.init({
+          appId: ONESIGNAL_APP_ID,
+          serviceWorkerParam: { scope: "/" },
+          serviceWorkerPath: "/OneSignalSDKWorker.js"
+        });
+
+        const mevcutId = OneSignal.User.PushSubscription.id;
+        if (mevcutId && userParam) {
+          document.getElementById('durum').innerText = "✅ Cihaz kimliği bulundu, şirket hesabınıza bağlanıyor...";
+          setTimeout(() => portalaGit(mevcutId), 700);
         }
       } catch (err) {
         document.getElementById('durum').innerText = "⚠️ Bildirim servisi başlatılamadı: " + (err.message || err);
@@ -108,13 +116,13 @@
       const btn = document.getElementById('izinBtn');
       const durum = document.getElementById('durum');
       btn.disabled = true;
-      durum.innerText = "Bildirim izni bekleniyor...";
+      durum.innerText = "Cihaz bildirim izni isteniyor...";
 
       if ("Notification" in window && Notification.permission !== "granted") {
         const perm = await Notification.requestPermission();
         if (perm !== "granted") {
           btn.disabled = false;
-          durum.innerText = "⚠️ İzin verilmedi. Tarayıcı ayarlarından bildirim iznini açın.";
+          durum.innerText = "⚠️ İzin verilmedi. Telefon/Tarayıcı ayarlarından bildirimlere izin verin.";
           return;
         }
       }
@@ -128,12 +136,12 @@
           const subId = OneSignal.User.PushSubscription.id;
           if (subId) {
             clearInterval(kontrol);
-            durum.innerText = "✅ Cihaz bağlandı! Şirket hesabınıza kaydediliyor...";
+            durum.innerText = "✅ Cihaz kaydedildi! Şirket portalına aktarılıyor...";
             setTimeout(() => portalaGit(subId), 600);
-          } else if (deneme >= 14) {
+          } else if (deneme >= 16) {
             clearInterval(kontrol);
             btn.disabled = false;
-            durum.innerText = "⚠️ Cihaz ID oluşturulamadı, sayfayı yenileyip tekrar deneyin.";
+            durum.innerText = "⚠️ Cihaz kimliği alınamadı. Sayfayı yenileyip tekrar deneyin.";
           }
         }, 500);
       });
